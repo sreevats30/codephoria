@@ -6,7 +6,6 @@ import { api } from '../lib/api';
 import { audioEngine } from '../lib/audio';
 import { CountdownTicker } from '../components/ui/CountdownTicker';
 import { HolographicPassCard } from '../components/events/HolographicPassCard';
-import MechaPanel from '../components/ui/MechaPanel';
 
 type ViewMode = 'grid' | 'table';
 
@@ -64,32 +63,31 @@ export function EventsPage() {
   }, [filtered, navigate, selectedRow, viewMode]);
 
   return (
-    <div className="mx-auto max-w-6xl px-6 pt-8 pb-24 sm:pt-14">
-      {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-violet-400/20 pb-8">
+    <div className="mx-auto max-w-7xl px-6 pt-12 pb-24">
+      <div className="grid grid-cols-[auto_1fr] items-center gap-4">
+        <span className="text-sm text-zinc-400">Events</span>
+        <span className="h-px w-full bg-white/[0.08]" />
+      </div>
+
+      <div className="mt-10 flex flex-wrap items-end justify-between gap-6">
         <div>
-          <span className="font-mono text-xs font-semibold uppercase tracking-wider text-cyan-400">
-            Schedule &amp; Events
-          </span>
-          <h1 className="mt-2 font-display text-4xl font-bold tracking-tight text-white sm:text-5xl">
-            Events
+          <h1 className="font-display text-4xl font-medium tracking-tight text-white sm:text-5xl">
+            Events &amp; sessions
           </h1>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-[var(--text-secondary)]">
-            Hackathons, Capture The Flag competitions, tech talks, and campus
-            sessions hosted by Codephoria.
+          <p className="mt-3 max-w-xl text-base text-zinc-400">
+            Hackathons, CTFs, technical talks, and campus meetups hosted by Codephoria.
           </p>
         </div>
 
-        {/* Cards <-> Table Mecha Tabs */}
-        <div className="mecha-tabs">
+        <div className="inline-flex rounded-lg border border-white/[0.08] bg-[#111016] p-1 text-xs">
           <button
             type="button"
             onClick={() => {
               audioEngine.playClick();
               setViewMode('grid');
             }}
-            className={`mecha-tab inline-flex items-center gap-1.5 ${
-              viewMode === 'grid' ? 'mecha-tab--active' : ''
+            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition ${
+              viewMode === 'grid' ? 'bg-white/[0.1] text-white' : 'text-zinc-400 hover:text-white'
             }`}
           >
             <LayoutGrid className="h-3.5 w-3.5" />
@@ -101,8 +99,8 @@ export function EventsPage() {
               audioEngine.playClick();
               setViewMode('table');
             }}
-            className={`mecha-tab inline-flex items-center gap-1.5 ${
-              viewMode === 'table' ? 'mecha-tab--active' : ''
+            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition ${
+              viewMode === 'table' ? 'bg-white/[0.1] text-white' : 'text-zinc-400 hover:text-white'
             }`}
           >
             <TableIcon className="h-3.5 w-3.5" />
@@ -112,8 +110,8 @@ export function EventsPage() {
       </div>
 
       {/* Filters & Search */}
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-6">
+        <div className="flex flex-wrap items-center gap-1.5">
           {(['ALL', 'LIVE', 'UPCOMING', 'ARCHIVED'] as const).map((st) => (
             <button
               key={st}
@@ -122,10 +120,10 @@ export function EventsPage() {
                 audioEngine.playClick();
                 setStatusFilter(st);
               }}
-              className={`mecha-chip border transition ${
+              className={`rounded-md border px-3 py-1 text-xs font-medium transition ${
                 statusFilter === st
-                  ? 'border-fuchsia-400/60 bg-fuchsia-500/20 text-white'
-                  : 'border-violet-400/20 bg-[#0E081C] text-[var(--text-muted)] hover:text-white'
+                  ? 'border-violet-400/40 bg-violet-500/15 text-white'
+                  : 'border-white/[0.08] bg-[#111016] text-zinc-400 hover:text-white'
               }`}
             >
               {st === 'ALL'
@@ -138,7 +136,7 @@ export function EventsPage() {
             </button>
           ))}
 
-          <span className="mx-1 h-4 w-px bg-violet-400/25" />
+          <span className="mx-1.5 h-4 w-px bg-white/10" />
 
           {(['ALL', 'Hackathon', 'CTF', 'Tech Talk', 'Project Mentorship'] as const).map((dom) => (
             <button
@@ -148,10 +146,10 @@ export function EventsPage() {
                 audioEngine.playClick();
                 setDomainFilter(dom);
               }}
-              className={`mecha-chip border transition ${
+              className={`rounded-md border px-3 py-1 text-xs font-medium transition ${
                 domainFilter === dom
-                  ? 'border-cyan-400/60 bg-cyan-500/20 text-cyan-200'
-                  : 'border-violet-400/20 bg-[#0E081C] text-[var(--text-muted)] hover:text-white'
+                  ? 'border-cyan-400/40 bg-cyan-500/10 text-cyan-300'
+                  : 'border-white/[0.08] bg-[#111016] text-zinc-400 hover:text-white'
               }`}
             >
               {dom === 'ALL' ? 'All Types' : dom}
@@ -160,13 +158,13 @@ export function EventsPage() {
         </div>
 
         <div className="relative w-full sm:w-64">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" />
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search events..."
-            className="w-full rounded-lg border border-violet-400/25 bg-[#0E081C] py-2 pr-3 pl-8 font-mono text-xs text-white placeholder:text-[var(--text-muted)] focus:border-cyan-400/60 focus:outline-none"
+            className="w-full rounded-lg border border-white/[0.08] bg-[#111016] py-1.5 pr-3 pl-8 text-xs text-white placeholder:text-zinc-500 focus:border-white/25 focus:outline-none"
           />
         </div>
       </div>
@@ -175,15 +173,13 @@ export function EventsPage() {
       {loading ? (
         <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-64 animate-pulse rounded-xl border border-violet-400/15 bg-white/[0.02]" />
+            <div key={i} className="h-64 animate-pulse rounded-2xl border border-white/[0.08] bg-[#111016]" />
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <MechaPanel className="mt-10" bodyClassName="p-12 text-center">
-          <p className="font-mono text-xs text-[var(--text-muted)]">
-            No events match the active filters.
-          </p>
-        </MechaPanel>
+        <div className="mt-10 rounded-2xl border border-white/[0.08] bg-[#111016] p-12 text-center text-sm text-zinc-500">
+          No events match the active filters.
+        </div>
       ) : viewMode === 'grid' ? (
         <div
           className={`mt-8 grid gap-6 ${
@@ -199,17 +195,16 @@ export function EventsPage() {
           ))}
         </div>
       ) : (
-        <MechaPanel className="mt-8" label="Events" index={`${filtered.length} total`}>
+        <div className="mt-8 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111016]">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-violet-400/20 font-mono text-[11px] uppercase text-[var(--text-muted)]">
-                  <th className="px-4 py-3">ID</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Title</th>
-                  <th className="px-4 py-3">Type</th>
-                  <th className="px-4 py-3">Time Left</th>
-                  <th className="px-4 py-3 text-right" />
+                <tr className="border-b border-white/[0.08] text-[11px] font-medium text-zinc-500">
+                  <th className="px-5 py-3.5">Status</th>
+                  <th className="px-5 py-3.5">Title</th>
+                  <th className="px-5 py-3.5">Type</th>
+                  <th className="px-5 py-3.5">Time Left</th>
+                  <th className="px-5 py-3.5 text-right" />
                 </tr>
               </thead>
               <tbody>
@@ -225,13 +220,12 @@ export function EventsPage() {
                         navigate(`/events/${evt.slug}`);
                       }}
                       onMouseEnter={() => setSelectedRow(idx)}
-                      className={`cursor-pointer border-b border-violet-400/10 transition ${
-                        active ? 'bg-violet-500/15' : 'hover:bg-white/[0.03]'
+                      className={`cursor-pointer border-b border-white/[0.05] transition ${
+                        active ? 'bg-white/[0.04]' : 'hover:bg-white/[0.02]'
                       }`}
                     >
-                      <td className="px-4 py-3.5 font-mono text-cyan-300">{evt.serial_id}</td>
-                      <td className="px-4 py-3.5">
-                        <span className="mecha-chip bg-cyan-500/15 text-cyan-300">
+                      <td className="px-5 py-4">
+                        <span className="rounded-full border border-cyan-400/25 bg-cyan-500/10 px-2.5 py-0.5 text-[11px] font-medium text-cyan-300">
                           {evt.status === 'LIVE'
                             ? 'Open'
                             : evt.status === 'UPCOMING'
@@ -239,13 +233,13 @@ export function EventsPage() {
                             : 'Archived'}
                         </span>
                       </td>
-                      <td className="px-4 py-3.5 font-semibold text-white">{evt.title}</td>
-                      <td className="px-4 py-3.5 text-[var(--text-secondary)]">{evt.domain}</td>
-                      <td className="px-4 py-3.5">
+                      <td className="px-5 py-4 text-sm font-medium text-white">{evt.title}</td>
+                      <td className="px-5 py-4 text-zinc-400">{evt.domain}</td>
+                      <td className="px-5 py-4">
                         <CountdownTicker targetIso={targetIso} status={evt.status} compact />
                       </td>
-                      <td className="px-4 py-3.5 text-right font-mono font-semibold text-cyan-300">
-                        OPEN →
+                      <td className="px-5 py-4 text-right font-medium text-zinc-300">
+                        View →
                       </td>
                     </tr>
                   );
@@ -253,7 +247,7 @@ export function EventsPage() {
               </tbody>
             </table>
           </div>
-        </MechaPanel>
+        </div>
       )}
     </div>
   );

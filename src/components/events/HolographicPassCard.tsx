@@ -1,9 +1,8 @@
 import { Link } from 'react-router-dom';
-import { Calendar, Clock, MapPin } from 'lucide-react';
+import { ArrowUpRight, Calendar, Clock, MapPin } from 'lucide-react';
 import type { CodephoriaEvent } from '../../../shared/types';
 import { audioEngine } from '../../lib/audio';
 import { CountdownTicker } from '../ui/CountdownTicker';
-import MechaPanel from '../ui/MechaPanel';
 
 interface HolographicPassCardProps {
   event: CodephoriaEvent;
@@ -27,66 +26,66 @@ export function HolographicPassCard({
   const targetIso =
     Date.parse(event.starts_at) > Date.now() ? event.starts_at : event.ends_at;
 
-  const statusChip =
+  const statusStyles =
     event.status === 'LIVE'
-      ? 'bg-cyan-500/15 text-cyan-300'
+      ? 'border-cyan-400/25 bg-cyan-500/10 text-cyan-300'
       : event.status === 'UPCOMING'
-      ? 'bg-fuchsia-500/15 text-fuchsia-300'
-      : 'bg-white/10 text-[var(--text-muted)]';
+      ? 'border-violet-400/25 bg-violet-500/10 text-violet-300'
+      : 'border-white/10 bg-white/[0.04] text-zinc-500';
 
-  const card = (
-    <MechaPanel
-      ticks
-      label={event.serial_id}
-      index={event.domain}
-      className="group h-full transition-transform duration-300 hover:-translate-y-1"
-      bodyClassName="flex h-full flex-col justify-between p-6 sm:p-7"
-    >
+  const content = (
+    <div className="group flex h-full flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#111016] p-6 transition hover:border-white/[0.18]">
       <div>
-        <div className="flex items-center justify-between gap-2">
-          <span className={`mecha-chip ${statusChip}`}>
-            {event.status === 'LIVE'
-              ? 'Open'
-              : event.status === 'UPCOMING'
-              ? 'Upcoming'
-              : 'Archived'}
-          </span>
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2">
+            <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-medium ${statusStyles}`}>
+              {event.status === 'LIVE' && (
+                <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" />
+              )}
+              {event.status === 'LIVE'
+                ? 'Open'
+                : event.status === 'UPCOMING'
+                ? 'Upcoming'
+                : 'Archived'}
+            </span>
+            <span className="text-zinc-500">{event.domain}</span>
+          </div>
           <CountdownTicker targetIso={targetIso} status={event.status} compact />
         </div>
 
-        <h3 className="mt-4 font-display text-2xl font-bold tracking-tight text-white">
+        <h3 className="mt-4 font-display text-xl font-medium tracking-tight text-white">
           {event.title}
         </h3>
-        <p className="mt-2 line-clamp-2 text-sm leading-6 text-[var(--text-secondary)]">
+        <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-zinc-400">
           {event.subtitle}
         </p>
 
-        <div className="mt-5 space-y-2 border-t border-violet-400/20 pt-4 text-xs text-[var(--text-secondary)]">
+        <div className="mt-5 space-y-2 border-t border-white/[0.06] pt-4 text-xs text-zinc-400">
           <div className="flex items-center gap-2">
-            <Calendar className="h-3.5 w-3.5 text-fuchsia-300" />
+            <Calendar className="h-3.5 w-3.5 text-zinc-500" />
             <span>{formatEventDate(event.starts_at)}</span>
           </div>
           <div className="flex items-center gap-2">
-            <MapPin className="h-3.5 w-3.5 text-cyan-300" />
+            <MapPin className="h-3.5 w-3.5 text-zinc-500" />
             <span className="truncate">{event.location}</span>
           </div>
           <div className="flex items-center gap-2">
-            <Clock className="h-3.5 w-3.5 text-violet-300" />
+            <Clock className="h-3.5 w-3.5 text-zinc-500" />
             <span>{event.format}</span>
           </div>
         </div>
       </div>
 
       {interactiveLink && (
-        <div className="mt-6 flex items-center justify-between border-t border-violet-400/20 pt-4 font-mono text-xs font-semibold uppercase tracking-wider text-cyan-300">
-          <span>{event.registration_url ? 'Register via KonfHub' : 'View Event'}</span>
-          <span className="mecha-btn-arrow">→</span>
+        <div className="mt-6 flex items-center justify-between border-t border-white/[0.06] pt-4 text-xs font-medium text-zinc-300 transition group-hover:text-white">
+          <span>{event.registration_url ? 'Register via KonfHub' : 'View event'}</span>
+          <ArrowUpRight className="h-4 w-4 text-zinc-500 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white" />
         </div>
       )}
-    </MechaPanel>
+    </div>
   );
 
-  if (!interactiveLink) return card;
+  if (!interactiveLink) return content;
 
   return (
     <Link
@@ -94,7 +93,7 @@ export function HolographicPassCard({
       onClick={() => audioEngine.playClick()}
       className="block h-full focus:outline-none"
     >
-      {card}
+      {content}
     </Link>
   );
 }

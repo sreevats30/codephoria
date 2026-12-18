@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Volume2, VolumeX, Terminal, Menu, X } from 'lucide-react';
+import { Volume2, VolumeX, Menu, X } from 'lucide-react';
 import { useSystem } from '../../context/SystemContext';
 import { audioEngine } from '../../lib/audio';
 import { COMMUNITY_LINKS, SocialGlyph } from '../ui/SocialIcons';
@@ -18,7 +18,7 @@ export function TopHud() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
+    const onScroll = () => setScrolled(window.scrollY > 12);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -29,52 +29,45 @@ export function TopHud() {
 
   return (
     <header
-      className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${
+      className={`fixed inset-x-0 top-0 z-50 transition-colors duration-200 ${
         scrolled
-          ? 'border-b border-violet-400/20 bg-[#07040F]/85 backdrop-blur-md'
-          : 'border-b border-transparent'
+          ? 'border-b border-white/[0.08] bg-[#09090B]/85 backdrop-blur-xl'
+          : 'border-b border-white/[0.05] bg-[#09090B]/60 backdrop-blur-md'
       }`}
     >
-      <div className="relative mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-        {/* Brand */}
+      <div className="mx-auto flex h-20 w-full max-w-[1600px] items-center justify-between px-6 sm:h-24 sm:px-10 lg:px-14">
         <Link
           to="/"
           onMouseEnter={() => audioEngine.playHoverTick()}
           onClick={() => audioEngine.playClick()}
-          className="flex items-center gap-2.5"
+          className="flex items-center gap-3.5"
         >
-          <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg border border-violet-400/30 bg-black shadow-sm">
-            <img
-              src="/codephoria-logo.jpg"
-              alt="Codephoria"
-              className="h-9 w-9 object-contain"
-            />
-          </span>
-          <span className="hidden font-display leading-none sm:flex sm:flex-col">
-            <span className="text-lg font-bold tracking-tight text-white">
+          <img
+            src="/codephoria-logo.jpg"
+            alt="Codephoria"
+            className="h-11 w-11 rounded-xl object-cover ring-1 ring-white/15 sm:h-12 sm:w-12"
+          />
+          <div className="flex flex-col leading-tight">
+            <span className="font-display text-lg font-semibold tracking-tight text-white sm:text-xl">
               Codephoria
             </span>
-            <span className="mt-0.5 text-xs font-semibold tracking-[0.2em] text-cyan-400">
+            <span className="hidden text-xs text-zinc-400 sm:inline">
               Bengaluru
             </span>
-          </span>
+          </div>
         </Link>
 
-        {/* Centered floating pill (desktop) */}
-        <nav
-          className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 rounded-full border border-violet-400/25 bg-[#0E081C]/80 p-1.5 shadow-sm backdrop-blur md:flex"
-          aria-label="Primary"
-        >
+        <nav className="hidden items-center gap-8 md:flex lg:gap-10" aria-label="Primary">
           {NAV_ITEMS.map((item) => (
             <Link
               key={item.path}
               to={item.path}
               onMouseEnter={() => audioEngine.playHoverTick()}
               onClick={() => audioEngine.playClick()}
-              className={`rounded-full px-4 py-1.5 text-sm transition-colors ${
+              className={`text-[15px] transition-colors duration-150 ${
                 isActive(item.path)
-                  ? 'bg-violet-500/25 font-semibold text-white'
-                  : 'font-medium text-[var(--text-secondary)] hover:bg-white/[0.05] hover:text-white'
+                  ? 'font-medium text-white'
+                  : 'text-zinc-400 hover:text-white'
               }`}
             >
               {item.label}
@@ -82,9 +75,8 @@ export function TopHud() {
           ))}
         </nav>
 
-        {/* Right Actions */}
-        <div className="flex items-center gap-2">
-          <div className="hidden items-center gap-1.5 sm:flex">
+        <div className="flex items-center gap-3">
+          <div className="hidden items-center gap-2 sm:flex">
             {COMMUNITY_LINKS.map((s) => (
               <a
                 key={s.id}
@@ -92,27 +84,25 @@ export function TopHud() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={s.name}
-                title={s.name}
+                title={`${s.name} (${s.handle})`}
                 onMouseEnter={() => audioEngine.playHoverTick()}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-violet-400/25 bg-[#0E081C]/70 text-[var(--text-secondary)] transition-colors hover:border-cyan-400/60 hover:text-cyan-300"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-zinc-400 transition hover:border-white/20 hover:bg-white/[0.06] hover:text-white"
               >
-                <SocialGlyph id={s.id} className="h-4 w-4" />
+                <SocialGlyph id={s.id} className="h-[18px] w-[18px]" />
               </a>
             ))}
           </div>
-
           <button
             type="button"
             onClick={() => toggleAudio()}
-            onMouseEnter={() => audioEngine.playHoverTick()}
             aria-label={audioEnabled ? 'Mute sound effects' : 'Enable sound effects'}
-            className={`hidden h-9 w-9 items-center justify-center rounded-full border transition-colors sm:inline-flex ${
-              audioEnabled
-                ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-300'
-                : 'border-violet-400/25 bg-[#0E081C]/70 text-[var(--text-muted)] hover:border-violet-400/50 hover:text-white'
-            }`}
+            className="hidden h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-zinc-400 transition hover:border-white/20 hover:bg-white/[0.06] hover:text-white sm:inline-flex"
           >
-            {audioEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+            {audioEnabled ? (
+              <Volume2 className="h-[18px] w-[18px] text-cyan-400" />
+            ) : (
+              <VolumeX className="h-[18px] w-[18px]" />
+            )}
           </button>
 
           <button
@@ -121,11 +111,9 @@ export function TopHud() {
               audioEngine.playClick();
               setTerminalOpen((prev) => !prev);
             }}
-            onMouseEnter={() => audioEngine.playHoverTick()}
             aria-label="Open command shell"
-            className="hidden h-9 items-center gap-1.5 rounded-full border border-violet-400/25 bg-[#0E081C]/70 px-3 font-mono text-xs text-[var(--text-secondary)] transition-colors hover:border-cyan-400/50 hover:text-white sm:inline-flex"
+            className="hidden h-10 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-3.5 font-mono text-xs text-zinc-300 transition hover:border-white/20 hover:text-white sm:inline-flex"
           >
-            <Terminal className="h-3.5 w-3.5 text-cyan-400" />
             <span>⌘K</span>
           </button>
 
@@ -134,36 +122,32 @@ export function TopHud() {
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => audioEngine.playClick()}
-            className="mecha-btn mecha-btn--solid mecha-btn--sm"
+            className="inline-flex h-10 items-center rounded-lg bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition hover:brightness-110"
           >
-            Join
+            Join community
           </a>
 
-          {/* Mobile Drawer Toggle */}
           <button
             type="button"
             onClick={() => setMobileOpen((p) => !p)}
             aria-label="Toggle menu"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-violet-400/25 bg-[#0E081C] text-white md:hidden"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 text-zinc-300 md:hidden"
           >
-            {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
       </div>
 
-      {/* Mobile Dropdown */}
       {mobileOpen && (
-        <div className="mx-6 mb-4 md:hidden">
-          <nav className="flex flex-col gap-1 rounded-2xl border border-violet-400/25 bg-[#0E081C]/95 p-2 shadow-lg backdrop-blur">
+        <div className="border-t border-white/[0.08] bg-[#09090B]/95 px-6 py-4 backdrop-blur-xl md:hidden">
+          <nav className="flex flex-col gap-3">
             {NAV_ITEMS.map((item) => (
               <Link
                 key={item.path}
                 to={item.path}
                 onClick={() => setMobileOpen(false)}
-                className={`rounded-xl px-4 py-2.5 text-sm transition-colors ${
-                  isActive(item.path)
-                    ? 'bg-violet-500/25 font-semibold text-white'
-                    : 'font-medium text-[var(--text-secondary)] hover:bg-white/[0.05]'
+                className={`text-sm ${
+                  isActive(item.path) ? 'font-medium text-white' : 'text-zinc-400'
                 }`}
               >
                 {item.label}

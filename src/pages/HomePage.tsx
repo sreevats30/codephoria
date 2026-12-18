@@ -1,38 +1,37 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Mic2, Zap, Shield, Users, Calendar, MapPin, Clock } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Mic2, Zap, Shield, Users } from 'lucide-react';
 import type { CodephoriaEvent } from '../../shared/types';
 import { api } from '../lib/api';
 import { audioEngine } from '../lib/audio';
-import MechaPanel from '../components/ui/MechaPanel';
 import Reveal from '../components/ui/Reveal';
 import { CountdownTicker } from '../components/ui/CountdownTicker';
 import { COMMUNITY_LINKS, SocialGlyph } from '../components/ui/SocialIcons';
 
-const PILLARS = [
+const FORMATS = [
   {
     icon: Mic2,
-    eyebrow: '01 · Tech Talks',
-    title: 'Candid Engineering Talks',
-    body: 'Sessions from student builders and engineers on real systems, AI tooling, compilers, and lessons from shipping.',
+    color: 'text-cyan-400',
+    title: 'Tech talks.',
+    body: 'Candid sessions from student builders and practitioners on systems, AI, and creative web engineering.',
   },
   {
     icon: Zap,
-    eyebrow: '02 · Hackathons',
-    title: 'Weekend Build Sprints',
-    body: 'Collaborative hackathons where small teams prototype fast and demo working software — code first, zero fluff.',
+    color: 'text-violet-400',
+    title: 'Hackathons.',
+    body: 'Focused weekend sprints where small teams prototype fast and demo working software.',
   },
   {
     icon: Shield,
-    eyebrow: '03 · CTFs & Security',
-    title: 'Capture The Flag Labs',
-    body: 'Hands-on security competitions and clinics across reverse engineering, web exploitation, OSINT, and cryptography.',
+    color: 'text-fuchsia-400',
+    title: 'CTFs.',
+    body: 'Hands-on security challenges across reverse engineering, web exploitation, OSINT, and cryptography.',
   },
   {
     icon: Users,
-    eyebrow: '04 · Meetups',
-    title: 'Bengaluru Campus Meetups',
-    body: 'Casual developer hangouts to share side projects, find teammates, and connect with builders across colleges.',
+    color: 'text-indigo-400',
+    title: 'Project mentorship.',
+    body: 'Peer code reviews, open-source builds, and cross-campus collaboration across Bengaluru.',
   },
 ];
 
@@ -52,216 +51,210 @@ export function HomePage() {
       .catch(() => {});
   }, []);
 
+  const flagship = events[0] || null;
+
   return (
     <main className="flex-1">
-      {/* Hero */}
-      <section className="relative -mt-20 overflow-hidden pt-20">
-        <div
-          aria-hidden="true"
-          className="absolute -left-24 top-10 z-0 h-96 w-96 rounded-full bg-fuchsia-500/15 blur-3xl"
-        />
+      {/* Editorial Split Hero */}
+      <section className="mx-auto max-w-7xl px-6 pt-12 pb-20 lg:pt-20 lg:pb-28">
+        <div className="grid items-center gap-12 lg:grid-cols-12">
+          <Reveal className="lg:col-span-6">
+            {flagship && (
+              <Link
+                to={`/events/${flagship.slug}`}
+                onClick={() => audioEngine.playClick()}
+                className="group inline-flex items-center gap-3 rounded-full border border-white/10 bg-white/[0.03] py-1 pr-1.5 pl-3.5 text-xs transition hover:border-white/20"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" />
+                <span className="font-medium text-white">{flagship.title}</span>
+                <span className="text-zinc-500">·</span>
+                <span className="text-zinc-400">{formatDate(flagship.starts_at)}</span>
+                <span className="flex size-5 items-center justify-center overflow-hidden rounded-full bg-white/[0.06] text-zinc-300">
+                  <span className="flex w-10 -translate-x-1/4 transition-transform duration-300 group-hover:translate-x-1/4">
+                    <ArrowRight className="mx-auto size-3 shrink-0" />
+                  </span>
+                </span>
+              </Link>
+            )}
 
-        <div className="relative z-10 mx-auto max-w-6xl px-6 pt-10 pb-20 sm:pt-16 sm:pb-28">
-          <div className="grid items-center gap-12 lg:grid-cols-2">
-            <Reveal>
-              <span className="inline-flex items-center rounded-full border border-violet-400/30 bg-[#0E081C]/90 px-3.5 py-1 font-mono text-xs font-medium tracking-wide text-cyan-300 backdrop-blur">
-                Bengaluru · Student Tech Community
-              </span>
-              <h1 className="mt-5 text-balance font-display text-5xl font-bold leading-[1.05] tracking-tight text-white sm:text-6xl">
-                Where Bengaluru{' '}
-                <span className="text-codephoria-gradient">builders meet</span>
-              </h1>
-              <p className="mt-4 font-mono text-xs font-medium tracking-wider text-fuchsia-300 uppercase sm:text-sm">
-                Tech talks • Hackathons • CTFs • Meetups
-              </p>
-              <p className="mt-5 max-w-xl text-pretty text-lg leading-8 text-[var(--text-secondary)]">
-                Codephoria is a student-run engineering community in Bengaluru. We host
-                hands-on hackathons, Capture The Flag competitions, technical talks,
-                and open campus meetups for builders who learn by shipping.
-              </p>
-              <div className="mt-8 flex flex-wrap gap-4">
-                <Link
-                  to="/events"
-                  onClick={() => audioEngine.playClick()}
-                  className="group mecha-btn mecha-btn--solid"
-                >
-                  Explore Events
-                  <span className="mecha-btn-arrow">→</span>
-                </Link>
-                <Link
-                  to="/team"
-                  onClick={() => audioEngine.playClick()}
-                  className="mecha-btn mecha-btn--ghost"
-                >
-                  Meet the Team
-                </Link>
-              </div>
-            </Reveal>
+            <h1 className="mt-7 text-balance font-display text-4xl font-medium leading-[1.06] tracking-[-0.035em] text-white sm:text-5xl lg:text-[58px]">
+              Where Bengaluru{' '}
+              <span className="text-zinc-400">builders meet to ship.</span>
+            </h1>
 
-            <Reveal delay={0.12}>
-              <MechaPanel label="Codephoria" index="BLR // 01">
-                <div className="relative aspect-[4/3] w-full overflow-hidden bg-black">
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0"
-                    style={{
-                      background:
-                        'radial-gradient(circle at 60% 35%, rgba(236, 72, 153, 0.22), transparent 55%), radial-gradient(circle at 35% 65%, rgba(34, 211, 238, 0.18), transparent 55%)',
-                    }}
-                  />
-                  <img
-                    src="/codephoria-logo.jpg"
-                    alt="Codephoria Isometric Emblem"
-                    className="h-full w-full object-contain p-4 mix-blend-lighten"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-0 bg-gradient-to-t from-[#07040F]/80 via-transparent to-transparent"
-                  />
-                  <div className="absolute bottom-3 left-3 inline-flex items-center gap-2 rounded-full border border-violet-400/30 bg-[#07040F]/85 px-3 py-1 backdrop-blur">
-                    <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" />
-                    <span className="font-mono text-xs text-white">Bengaluru Community</span>
-                  </div>
-                </div>
-              </MechaPanel>
-            </Reveal>
-          </div>
+            <p className="mt-6 max-w-lg text-pretty text-base leading-relaxed text-zinc-400 sm:text-lg">
+              Tech talks • Hackathons • CTFs • Meetups. Codephoria is a student-run
+              developer community across Bengaluru campuses.
+            </p>
+
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Link
+                to="/events"
+                onClick={() => audioEngine.playClick()}
+                className="rounded-lg bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 py-2.5 text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition hover:brightness-110"
+              >
+                Explore events
+              </Link>
+              <a
+                href="https://whatsapp.com/channel/0029Vb9ODHn7dmeh3qA8BN0j"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => audioEngine.playClick()}
+                className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-5 py-2.5 text-sm font-medium text-zinc-200 transition hover:border-white/20 hover:bg-white/[0.07]"
+              >
+                <SocialGlyph id="whatsapp" className="h-4 w-4 text-emerald-400" />
+                <span>Join WhatsApp</span>
+              </a>
+            </div>
+          </Reveal>
+
+          {/* Unboxed Borderless Logo Stage */}
+          <Reveal delay={0.1} className="relative flex items-center justify-center lg:col-span-6">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  'radial-gradient(circle at 58% 38%, rgba(236, 72, 153, 0.22), transparent 50%), radial-gradient(circle at 38% 62%, rgba(34, 211, 238, 0.18), transparent 48%), radial-gradient(circle at 50% 50%, rgba(139, 92, 246, 0.22), transparent 65%)',
+                filter: 'blur(32px)',
+              }}
+            />
+            <img
+              src="/codephoria-logo.jpg"
+              alt="Codephoria"
+              className="relative z-10 h-72 w-72 select-none object-contain mix-blend-lighten sm:h-96 sm:w-96 lg:h-[430px] lg:w-[430px]"
+              style={{
+                maskImage: 'radial-gradient(circle at center, black 56%, transparent 86%)',
+                WebkitMaskImage: 'radial-gradient(circle at center, black 56%, transparent 86%)',
+              }}
+              draggable={false}
+            />
+          </Reveal>
         </div>
       </section>
 
-      {/* What We Do */}
-      <section className="mx-auto max-w-6xl px-6 py-16 sm:py-24">
-        <Reveal className="max-w-2xl">
-          <span className="font-mono text-xs font-semibold uppercase tracking-wider text-cyan-400">
-            What we do
-          </span>
-          <h2 className="mt-3 text-balance font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
-            Built for student builders
+      {/* Borderless Editorial 4-Column Formats (Tailark features/six style) */}
+      <section className="mx-auto max-w-7xl px-6 py-16 md:py-24">
+        <div className="grid grid-cols-[auto_1fr] items-center gap-4">
+          <span className="text-sm text-zinc-400">What we run</span>
+          <span className="h-px w-full bg-white/[0.08]" />
+        </div>
+
+        <Reveal className="mt-10">
+          <h2 className="max-w-3xl text-balance font-display text-3xl font-medium tracking-[-0.025em] text-zinc-500 sm:text-4xl">
+            <span className="text-white">Built around real shipping.</span>{' '}
+            Four formats where students learn by building, breaking, and sharing.
           </h2>
-          <p className="mt-3 text-pretty text-[var(--text-secondary)]">
-            Four core formats that shape how our community learns, ships, and
-            competes across Bengaluru.
-          </p>
         </Reveal>
 
-        <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {PILLARS.map((pillar, i) => {
-            const Icon = pillar.icon;
+        <div className="mt-14 grid gap-8 border-t border-white/[0.08] pt-10 sm:grid-cols-2 lg:grid-cols-4">
+          {FORMATS.map((item) => {
+            const Icon = item.icon;
             return (
-              <Reveal key={pillar.eyebrow} delay={i * 0.08} className="h-full">
-                <MechaPanel
-                  ticks
-                  className="group h-full transition-transform duration-300 hover:-translate-y-1"
-                  bodyClassName="p-7"
-                >
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-violet-500/15 text-cyan-300 transition-colors group-hover:bg-gradient-to-br group-hover:from-violet-600 group-hover:to-fuchsia-500 group-hover:text-white">
-                    <Icon className="h-5 w-5" />
-                  </div>
-                  <span className="mt-6 block font-mono text-xs font-semibold uppercase tracking-wider text-fuchsia-300">
-                    {pillar.eyebrow}
-                  </span>
-                  <h3 className="mt-2 font-display text-lg font-bold text-white">
-                    {pillar.title}
-                  </h3>
-                  <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">
-                    {pillar.body}
-                  </p>
-                </MechaPanel>
-              </Reveal>
+              <p key={item.title} className="text-pretty text-sm leading-relaxed text-zinc-400">
+                <span className="font-medium text-white">
+                  <Icon className={`mr-1.5 inline size-4 -translate-y-0.5 ${item.color}`} />
+                  {item.title}
+                </span>{' '}
+                {item.body}
+              </p>
             );
           })}
         </div>
       </section>
 
-      {/* Upcoming Events */}
+      {/* Upcoming Event Bento */}
       {events.length > 0 && (
-        <section className="mx-auto max-w-6xl px-6 pb-20">
-          <Reveal className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <span className="font-mono text-xs font-semibold uppercase tracking-wider text-fuchsia-300">
-                Events
-              </span>
-              <h2 className="mt-3 text-balance font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                Upcoming at Codephoria
-              </h2>
-            </div>
-            <Link
-              to="/events"
-              onClick={() => audioEngine.playClick()}
-              className="font-mono text-xs font-semibold uppercase tracking-wider text-cyan-300 transition-colors hover:text-white"
-            >
-              All Events →
-            </Link>
-          </Reveal>
+        <section className="mx-auto max-w-7xl px-6 py-12 md:py-16">
+          <div className="grid grid-cols-[auto_1fr] items-center gap-4">
+            <span className="text-sm text-zinc-400">Upcoming</span>
+            <span className="h-px w-full bg-white/[0.08]" />
+          </div>
 
-          <div className="mt-10 grid gap-6">
+          <div className="mt-10 space-y-6">
             {events.map((evt) => {
               const targetIso =
                 Date.parse(evt.starts_at) > Date.now() ? evt.starts_at : evt.ends_at;
               return (
                 <Reveal key={evt.id}>
-                  <MechaPanel
-                    ticks
-                    label={evt.serial_id}
-                    index={evt.domain}
-                    bodyClassName="p-7 sm:p-9"
-                  >
-                    <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-                      <div className="max-w-2xl">
-                        <div className="flex flex-wrap items-center gap-2.5">
-                          <span className="mecha-chip bg-cyan-500/15 text-cyan-300">
-                            {evt.status === 'LIVE' ? 'Registration Open' : evt.status}
+                  <div className="grid overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111016] lg:grid-cols-12">
+                    <div className="flex flex-col justify-between p-8 sm:p-10 lg:col-span-7">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/25 bg-cyan-500/10 px-2.5 py-0.5 font-medium text-cyan-300">
+                            <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" />
+                            {evt.status === 'LIVE' ? 'Registration open' : evt.status}
                           </span>
-                          <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--text-muted)]">
-                            <Calendar className="h-3.5 w-3.5 text-fuchsia-300" />
-                            {formatDate(evt.starts_at)}
-                          </span>
-                          <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--text-muted)]">
-                            <Clock className="h-3.5 w-3.5 text-violet-300" />
-                            {evt.format}
-                          </span>
+                          <span className="text-zinc-500">{formatDate(evt.starts_at)}</span>
                         </div>
-                        <h3 className="mt-3 font-display text-2xl font-bold text-white sm:text-3xl">
+
+                        <h3 className="mt-5 font-display text-2xl font-medium tracking-tight text-white sm:text-3xl">
                           {evt.title}
                         </h3>
-                        <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+                        <p className="mt-3 max-w-xl text-sm leading-relaxed text-zinc-400 sm:text-base">
                           {evt.subtitle}
                         </p>
-                        <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-[var(--text-muted)]">
-                          <span className="inline-flex items-center gap-1.5">
-                            <MapPin className="h-3.5 w-3.5 text-cyan-300" />
-                            {evt.location}
-                          </span>
-                          <span className="inline-flex items-center gap-2 font-mono text-white">
-                            <span className="text-[var(--text-muted)]">TIME LEFT:</span>
-                            <CountdownTicker targetIso={targetIso} status={evt.status} compact />
-                          </span>
-                        </div>
+
+                        {evt.tracks.length > 0 && (
+                          <div className="mt-7 grid gap-x-6 gap-y-2.5 border-t border-white/[0.06] pt-6 sm:grid-cols-2">
+                            {evt.tracks.map((t) => (
+                              <div key={t.code} className="flex items-baseline gap-2.5 text-xs">
+                                <span className="font-mono text-zinc-500">{t.code}</span>
+                                <span className="font-medium text-zinc-200">{t.name}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
 
-                      <div className="flex shrink-0 flex-wrap gap-3">
+                      <div className="mt-8 flex flex-wrap items-center gap-3">
                         {evt.registration_url && (
                           <a
                             href={evt.registration_url}
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={() => audioEngine.playClick()}
-                            className="group mecha-btn mecha-btn--solid"
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 py-2.5 text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition hover:brightness-110"
                           >
-                            Register on KonfHub
-                            <span className="mecha-btn-arrow">→</span>
+                            <span>Register on KonfHub</span>
+                            <ArrowUpRight className="h-4 w-4" />
                           </a>
                         )}
                         <Link
                           to={`/events/${evt.slug}`}
                           onClick={() => audioEngine.playClick()}
-                          className="mecha-btn mecha-btn--ghost"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-5 py-2.5 text-sm font-medium text-zinc-200 transition hover:border-white/20 hover:bg-white/[0.07]"
                         >
-                          Details
+                          <span>Event details</span>
+                          <ArrowRight className="h-4 w-4" />
                         </Link>
                       </div>
                     </div>
-                  </MechaPanel>
+
+                    <div className="flex flex-col justify-between border-t border-white/[0.08] bg-[#0B0A0F] p-8 sm:p-10 lg:col-span-5 lg:border-t-0 lg:border-l">
+                      <div className="text-xs font-medium text-zinc-400">Event snapshot</div>
+                      <dl className="mt-6 divide-y divide-white/[0.06] text-sm">
+                        <div className="flex items-center justify-between py-3.5">
+                          <dt className="text-zinc-500">Time left</dt>
+                          <dd>
+                            <CountdownTicker targetIso={targetIso} status={evt.status} compact />
+                          </dd>
+                        </div>
+                        <div className="flex items-center justify-between py-3.5">
+                          <dt className="text-zinc-500">Category</dt>
+                          <dd className="font-medium text-zinc-200">{evt.domain}</dd>
+                        </div>
+                        <div className="flex items-center justify-between py-3.5">
+                          <dt className="text-zinc-500">Format</dt>
+                          <dd className="font-medium text-zinc-200">{evt.format}</dd>
+                        </div>
+                        <div className="flex items-center justify-between py-3.5">
+                          <dt className="text-zinc-500">Location</dt>
+                          <dd className="font-medium text-zinc-200">{evt.location}</dd>
+                        </div>
+                      </dl>
+                    </div>
+                  </div>
                 </Reveal>
               );
             })}
@@ -269,64 +262,39 @@ export function HomePage() {
         </section>
       )}
 
-      {/* Closing CTA */}
-      <section className="mx-auto max-w-6xl px-6 pb-24">
-        <Reveal>
-          <MechaPanel bodyClassName="relative px-8 py-16 text-center sm:px-16">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-fuchsia-500/20 blur-3xl"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -bottom-20 -left-10 h-64 w-64 rounded-full bg-cyan-500/15 blur-3xl"
-            />
-            <div className="relative">
-              <h2 className="text-balance font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                Ready to build with us?
-              </h2>
-              <p className="mx-auto mt-4 max-w-xl text-pretty text-[var(--text-secondary)]">
-                Join our WhatsApp Channel or follow Codephoria for upcoming
-                hackathons, CTFs, tech talks, and campus meetups.
-              </p>
-              <div className="mt-8 flex flex-wrap justify-center gap-4">
-                <a
-                  href="https://whatsapp.com/channel/0029Vb9ODHn7dmeh3qA8BN0j"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => audioEngine.playClick()}
-                  className="group mecha-btn mecha-btn--solid"
-                >
-                  Join WhatsApp Channel
-                  <span className="mecha-btn-arrow">→</span>
-                </a>
-                <Link
-                  to="/events"
-                  onClick={() => audioEngine.playClick()}
-                  className="mecha-btn mecha-btn--ghost"
-                >
-                  Explore Events
-                </Link>
-              </div>
+      {/* Community Channels Strip */}
+      <section className="mx-auto max-w-7xl px-6 pt-12 pb-24">
+        <div className="grid grid-cols-[auto_1fr] items-center gap-4">
+          <span className="text-sm text-zinc-400">Connect</span>
+          <span className="h-px w-full bg-white/[0.08]" />
+        </div>
 
-              <div className="mt-8 flex justify-center gap-3">
-                {COMMUNITY_LINKS.map((s) => (
-                  <a
-                    key={s.id}
-                    href={s.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={s.name}
-                    title={`${s.name} (${s.handle})`}
-                    className="flex h-10 w-10 items-center justify-center rounded-full border border-violet-400/25 text-[var(--text-secondary)] transition-colors hover:border-cyan-400 hover:bg-cyan-400/10 hover:text-white"
-                  >
-                    <SocialGlyph id={s.id} className="h-4 w-4" />
-                  </a>
-                ))}
+        <div className="mt-10 grid divide-y divide-white/[0.08] overflow-hidden rounded-2xl border border-white/[0.08] bg-[#111016] md:grid-cols-3 md:divide-x md:divide-y-0">
+          {COMMUNITY_LINKS.map((channel) => (
+            <a
+              key={channel.id}
+              href={channel.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => audioEngine.playClick()}
+              className="group flex items-center justify-between gap-4 p-7 transition hover:bg-white/[0.02]"
+            >
+              <div className="flex items-center gap-4 min-w-0">
+                <div
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10"
+                  style={{ backgroundColor: `${channel.accent}18`, color: channel.accent }}
+                >
+                  <SocialGlyph id={channel.id} className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-medium text-white">{channel.name}</div>
+                  <div className="truncate text-xs text-zinc-500">{channel.handle}</div>
+                </div>
               </div>
-            </div>
-          </MechaPanel>
-        </Reveal>
+              <ArrowUpRight className="h-4 w-4 shrink-0 text-zinc-500 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white" />
+            </a>
+          ))}
+        </div>
       </section>
     </main>
   );
