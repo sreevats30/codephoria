@@ -102,13 +102,16 @@ const SCHEMA_STATEMENTS = [
 ];
 
 let initialized = false;
+let initPromise: Promise<void> | null = null;
 
 export async function ensureDatabaseReady(db: D1Database): Promise<void> {
   if (initialized) return;
+  if (initPromise) return initPromise;
 
-  for (const stmt of SCHEMA_STATEMENTS) {
-    await db.prepare(stmt).run();
-  }
+  initPromise = (async () => {
+    for (const stmt of SCHEMA_STATEMENTS) {
+      await db.prepare(stmt).run();
+    }
 
   // Safely add registration_url column on pre-existing local SQLite databases
   try {
@@ -181,6 +184,12 @@ export async function ensureDatabaseReady(db: D1Database): Promise<void> {
   }
 
   initialized = true;
+  })().catch((err) => {
+    initPromise = null;
+    throw err;
+  });
+
+  return initPromise;
 }
 
 async function seedEvents(db: D1Database): Promise<void> {

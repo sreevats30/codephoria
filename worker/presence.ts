@@ -52,6 +52,44 @@ export class CodephoriaPresenceDO extends DurableObject<Env> {
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
 
+    if (url.pathname === '/internal/sql' && request.method === 'POST') {
+      try {
+        const body = (await request.json()) as {
+          mode: 'first' | 'all' | 'run' | 'exec';
+          sql: string;
+          params?: unknown[];
+        };
+
+        if (body.mode === 'exec') {
+          this.ctx.storage.sql.exec(body.sql);
+          return Response.json({ count: 0, duration: 0 });
+        }
+
+        const bound = (body.params || []).map((v) =>
+          v === undefined ? null : typeof v === 'boolean' ? (v ? 1 : 0) : v
+        ) as SqlStorageValue[];
+
+        const cursor = this.ctx.storage.sql.exec(body.sql, ...bound);
+
+        if (body.mode === 'first') {
+          const rows = cursor.toArray();
+          return Response.json({ row: rows[0] ?? null });
+        }
+        if (body.mode === 'all') {
+          return Response.json({ results: cursor.toArray() });
+        }
+        return Response.json({
+          success: true,
+          meta: { changes: cursor.rowsWritten ?? 0 },
+        });
+      } catch (err) {
+        return Response.json(
+          { error: err instanceof Error ? err.message : 'SQLite execution error' },
+          { status: 400 }
+        );
+      }
+    }
+
     if (url.pathname === '/internal/stats') {
       return Response.json({
         connectedCount: this.ctx.getWebSockets().length,

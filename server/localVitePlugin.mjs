@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { DatabaseSync } from 'node:sqlite';
 
 function normalizeParam(val) {
   if (val === undefined) return null;
@@ -9,7 +8,7 @@ function normalizeParam(val) {
   return val;
 }
 
-function createLocalD1Shim(sqlitePath) {
+function createLocalD1Shim(sqlitePath, DatabaseSync) {
   fs.mkdirSync(path.dirname(sqlitePath), { recursive: true });
   const db = new DatabaseSync(sqlitePath);
   db.exec('PRAGMA journal_mode = WAL;');
@@ -107,10 +106,11 @@ export function localApiPlugin() {
     }
   };
 
-  const getEnv = (root) => {
+  const getEnv = async (root) => {
     if (localEnv) return localEnv;
+    const { DatabaseSync } = await import('node:sqlite');
     const dbPath = path.resolve(root, '.local-data/codephoria.sqlite');
-    const DB = createLocalD1Shim(dbPath);
+    const DB = createLocalD1Shim(dbPath, DatabaseSync);
     const PRESENCE = {
       idFromName: () => ({ toString: () => 'local-presence' }),
       get: () => ({
@@ -247,9 +247,9 @@ export function localApiPlugin() {
 
   return {
     name: 'codephoria-local-api',
-    configureServer(server) {
+    async configureServer(server) {
       const root = server.config.root;
-      const env = getEnv(root);
+      const env = await getEnv(root);
       attachUpgradeHandler(server.httpServer);
 
       server.middlewares.use(async (req, res, next) => {

@@ -48,6 +48,76 @@ function getPresenceStub(env: Env): DurableObjectStub {
   return env.PRESENCE.get(id);
 }
 
+function getDatabase(env: Env): D1Database {
+  if (env.DB) return env.DB;
+
+  const stub = getPresenceStub(env);
+
+  const execRemoteSql = async <T>(
+    mode: 'first' | 'all' | 'run' | 'exec',
+    sql: string,
+    params: unknown[] = []
+  ): Promise<T> => {
+    const res = await stub.fetch('https://presence.internal/internal/sql', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode, sql, params }),
+    });
+    const data = (await res.json()) as T & { error?: string };
+    if (!res.ok) {
+      throw new Error(data.error || 'SQLite execution error');
+    }
+    return data;
+  };
+
+  const wrapStatement = (sql: string, params: unknown[] = []) => ({
+    bind(...bound: unknown[]) {
+      return wrapStatement(sql, bound);
+    },
+    async first<T = Record<string, unknown>>(column?: string): Promise<T | null> {
+      const data = await execRemoteSql<{ row: Record<string, unknown> | null }>(
+        'first',
+        sql,
+        params
+      );
+      if (!data.row) return null;
+      if (column) return (data.row[column] ?? null) as T | null;
+      return data.row as T;
+    },
+    async all<T = Record<string, unknown>>() {
+      const data = await execRemoteSql<{ results: T[] }>('all', sql, params);
+      return { results: data.results || [], success: true, meta: {} };
+    },
+    async run() {
+      return execRemoteSql<{ success: boolean; meta: Record<string, unknown> }>(
+        'run',
+        sql,
+        params
+      );
+    },
+    async raw() {
+      const data = await execRemoteSql<{ results: Record<string, unknown>[] }>('all', sql, params);
+      return (data.results || []).map((r) => Object.values(r));
+    },
+  });
+
+  return {
+    prepare(sql: string) {
+      return wrapStatement(sql);
+    },
+    async exec(sql: string) {
+      return execRemoteSql('exec', sql);
+    },
+    async batch(statements: { all: () => Promise<unknown> }[]) {
+      const out = [];
+      for (const s of statements) {
+        out.push(await s.all());
+      }
+      return out;
+    },
+  } as unknown as D1Database;
+}
+
 async function getLiveCount(env: Env): Promise<number> {
   try {
     const stub = getPresenceStub(env);
@@ -78,7 +148,8 @@ async function dispatchWebhooksForEvent(
   env: Env,
   event: Pick<CodephoriaEvent, 'serial_id' | 'slug' | 'title' | 'subtitle' | 'domain' | 'status' | 'accent_hex'>
 ): Promise<void> {
-  const rows = await env.DB.prepare('SELECT * FROM webhooks WHERE enabled = 1').all();
+  const db = getDatabase(env);
+  const rows = await db.prepare('SELECT * FROM webhooks WHERE enabled = 1').all();
   const hooks = (rows.results || []).map((r) => mapWebhookRow(r as Record<string, unknown>));
 
   for (const hook of hooks) {
@@ -124,13 +195,13 @@ async function dispatchWebhooksForEvent(
     }
 
     const now = new Date().toISOString();
-    await env.DB.prepare(
+    await db.prepare(
       'UPDATE webhooks SET last_status = ?, last_triggered_at = ? WHERE id = ?'
     )
       .bind(statusCode, now, hook.id)
       .run();
 
-    await env.DB.prepare(
+    await db.prepare(
       `INSERT INTO webhook_logs (id, webhook_id, event_title, provider, status_code, payload_preview, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)`
     )
@@ -157,7 +228,7 @@ function isAllowedRole(role: AdminRole, allowed: AdminRole[]): boolean {
 }
 
 app.use('/api/*', async (c, next) => {
-  await ensureDatabaseReady(c.env.DB);
+  await ensureDatabaseReady(getDatabase(c.env));
   c.header('X-Codephoria-Directive', 'Check console + meta[name=cph-key-fragment] + /api/challenge/hint');
   c.header('X-Codephoria-Cipher-Part1', 'Q1BIe3IwMHQ=');
   c.header('Cache-Control', 'no-store');
@@ -165,7 +236,7 @@ app.use('/api/*', async (c, next) => {
 });
 
 app.get('/ws/live', async (c) => {
-  await ensureDatabaseReady(c.env.DB);
+  await ensureDatabaseReady(getDatabase(c.env));
   const stub = getPresenceStub(c.env);
   return stub.fetch(c.req.raw);
 });
@@ -183,7 +254,7 @@ app.get('/api/health', async (c) => {
 
 app.get('/api/telemetry/handshake', async (c) => {
   const connected = await getLiveCount(c.env);
-  const broadcastRow = await c.env.DB.prepare(
+  const broadcastRow = await getDatabase(c.env).prepare(
     'SELECT * FROM broadcasts WHERE active = 1 ORDER BY created_at DESC LIMIT 1'
   ).first();
 
@@ -197,7 +268,7 @@ app.get('/api/telemetry/handshake', async (c) => {
 });
 
 app.get('/api/events', async (c) => {
-  const { results } = await c.env.DB.prepare(
+  const { results } = await getDatabase(c.env).prepare(
     `SELECT * FROM events
      ORDER BY
        CASE status WHEN 'LIVE' THEN 0 WHEN 'UPCOMING' THEN 1 ELSE 2 END,
@@ -210,7 +281,7 @@ app.get('/api/events', async (c) => {
 
 app.get('/api/events/:slug', async (c) => {
   const slug = c.req.param('slug');
-  const row = await c.env.DB.prepare('SELECT * FROM events WHERE slug = ?').bind(slug).first();
+  const row = await getDatabase(c.env).prepare('SELECT * FROM events WHERE slug = ?').bind(slug).first();
   if (!row) {
     return c.json({ error: 'Event not found' }, 404);
   }
@@ -219,7 +290,7 @@ app.get('/api/events/:slug', async (c) => {
 
 app.post('/api/events/:slug/track', async (c) => {
   const slug = c.req.param('slug');
-  const updated = await c.env.DB.prepare(
+  const updated = await getDatabase(c.env).prepare(
     'UPDATE events SET click_count = click_count + 1 WHERE slug = ? RETURNING click_count'
   )
     .bind(slug)
@@ -232,7 +303,7 @@ app.post('/api/events/:slug/track', async (c) => {
 
 app.post('/api/events/:slug/register', async (c) => {
   const slug = c.req.param('slug');
-  const eventRow = await c.env.DB.prepare('SELECT * FROM events WHERE slug = ?').bind(slug).first();
+  const eventRow = await getDatabase(c.env).prepare('SELECT * FROM events WHERE slug = ?').bind(slug).first();
   if (!eventRow) {
     return c.json({ error: 'Event not found' }, 404);
   }
@@ -267,7 +338,7 @@ app.post('/api/events/:slug/register', async (c) => {
     return c.json({ error: 'Valid name, handle, and email are required.' }, 400);
   }
 
-  const existing = await c.env.DB.prepare(
+  const existing = await getDatabase(c.env).prepare(
     'SELECT * FROM event_registrations WHERE event_id = ? AND email = ?'
   )
     .bind(event.id, email)
@@ -288,14 +359,14 @@ app.post('/api/events/:slug/register', async (c) => {
   const regId = `reg-${crypto.randomUUID().slice(0, 10)}`;
   const now = new Date().toISOString();
 
-  await c.env.DB.prepare(
+  await getDatabase(c.env).prepare(
     `INSERT INTO event_registrations (id, event_id, pass_code, name, handle, email, track, github_url, created_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
     .bind(regId, event.id, passCode, name, handle, email, track, githubUrl, now)
     .run();
 
-  await c.env.DB.prepare(
+  await getDatabase(c.env).prepare(
     'UPDATE events SET registered_count = registered_count + 1, updated_at = ? WHERE id = ?'
   )
     .bind(now, event.id)
@@ -323,7 +394,7 @@ app.post('/api/events/:slug/register', async (c) => {
 });
 
 app.get('/api/team', async (c) => {
-  const { results } = await c.env.DB.prepare(
+  const { results } = await getDatabase(c.env).prepare(
     'SELECT * FROM team_members ORDER BY order_index ASC'
   ).all();
   return c.json({
@@ -332,7 +403,7 @@ app.get('/api/team', async (c) => {
 });
 
 app.get('/api/broadcast/active', async (c) => {
-  const row = await c.env.DB.prepare(
+  const row = await getDatabase(c.env).prepare(
     'SELECT * FROM broadcasts WHERE active = 1 ORDER BY created_at DESC LIMIT 1'
   ).first();
   return c.json({
@@ -341,7 +412,7 @@ app.get('/api/broadcast/active', async (c) => {
 });
 
 app.get('/api/hall-of-fame', async (c) => {
-  const { results } = await c.env.DB.prepare(
+  const { results } = await getDatabase(c.env).prepare(
     'SELECT * FROM hall_of_fame ORDER BY solved_at DESC LIMIT 25'
   ).all();
   return c.json({
@@ -380,7 +451,7 @@ app.post('/api/challenge/verify', async (c) => {
     const cleanHandle = body.handle.trim().slice(0, 28);
     const cleanTagline = (body.tagline || 'unlocked root access').trim().slice(0, 80);
     const now = new Date().toISOString();
-    await c.env.DB.prepare(
+    await getDatabase(c.env).prepare(
       `INSERT INTO hall_of_fame (id, handle, tagline, solved_at, node_signature)
        VALUES (?, ?, ?, ?, ?)
        ON CONFLICT(handle) DO UPDATE SET tagline = excluded.tagline, solved_at = excluded.solved_at`
@@ -411,7 +482,7 @@ app.post('/api/auth/login', async (c) => {
     return c.json({ error: 'Username and password required' }, 400);
   }
 
-  const row = await c.env.DB.prepare('SELECT * FROM admin_users WHERE username = ?')
+  const row = await getDatabase(c.env).prepare('SELECT * FROM admin_users WHERE username = ?')
     .bind(username)
     .first<Record<string, unknown>>();
 
@@ -466,24 +537,24 @@ app.use('/api/admin/*', async (c, next) => {
 
 app.get('/api/admin/overview', async (c) => {
   const connectedNodes = await getLiveCount(c.env);
-  const eventsRes = await c.env.DB.prepare(
+  const eventsRes = await getDatabase(c.env).prepare(
     'SELECT * FROM events ORDER BY created_at DESC'
   ).all();
-  const regsRes = await c.env.DB.prepare(
+  const regsRes = await getDatabase(c.env).prepare(
     `SELECT r.*, e.title as event_title, e.serial_id as event_serial
      FROM event_registrations r
      LEFT JOIN events e ON r.event_id = e.id
      ORDER BY r.created_at DESC
      LIMIT 30`
   ).all();
-  const broadcastRow = await c.env.DB.prepare(
+  const broadcastRow = await getDatabase(c.env).prepare(
     'SELECT * FROM broadcasts WHERE active = 1 ORDER BY created_at DESC LIMIT 1'
   ).first();
-  const webhooksRes = await c.env.DB.prepare('SELECT * FROM webhooks').all();
-  const logsRes = await c.env.DB.prepare(
+  const webhooksRes = await getDatabase(c.env).prepare('SELECT * FROM webhooks').all();
+  const logsRes = await getDatabase(c.env).prepare(
     'SELECT * FROM webhook_logs ORDER BY created_at DESC LIMIT 15'
   ).all();
-  const hofCount = await c.env.DB.prepare('SELECT COUNT(*) as cnt FROM hall_of_fame').first<{
+  const hofCount = await getDatabase(c.env).prepare('SELECT COUNT(*) as cnt FROM hall_of_fame').first<{
     cnt: number;
   }>();
 
@@ -547,7 +618,7 @@ app.post('/api/admin/events', async (c) => {
       .replace(/^-|-$/g, '')
   ).slice(0, 64);
 
-  const countRow = await c.env.DB.prepare('SELECT COUNT(*) as cnt FROM events').first<{
+  const countRow = await getDatabase(c.env).prepare('SELECT COUNT(*) as cnt FROM events').first<{
     cnt: number;
   }>();
   const nextNum = String((countRow?.cnt ?? 0) + 1).padStart(3, '0');
@@ -596,7 +667,7 @@ app.post('/api/admin/events', async (c) => {
   };
 
   try {
-    await c.env.DB.prepare(
+    await getDatabase(c.env).prepare(
       `INSERT INTO events (
         id, serial_id, slug, title, subtitle, description, domain, status,
         starts_at, ends_at, location, format, capacity, registered_count,
@@ -648,7 +719,7 @@ app.patch('/api/admin/events/:id', async (c) => {
     return c.json({ error: 'Insufficient role clearance' }, 403);
   }
   const id = c.req.param('id');
-  const existing = await c.env.DB.prepare('SELECT * FROM events WHERE id = ?').bind(id).first();
+  const existing = await getDatabase(c.env).prepare('SELECT * FROM events WHERE id = ?').bind(id).first();
   if (!existing) {
     return c.json({ error: 'Event not found' }, 404);
   }
@@ -656,7 +727,7 @@ app.patch('/api/admin/events/:id', async (c) => {
   const body = (await c.req.json()) as Partial<CodephoriaEvent>;
   const now = new Date().toISOString();
 
-  await c.env.DB.prepare(
+  await getDatabase(c.env).prepare(
     `UPDATE events SET
       title = COALESCE(?, title),
       subtitle = COALESCE(?, subtitle),
@@ -685,7 +756,7 @@ app.patch('/api/admin/events/:id', async (c) => {
     )
     .run();
 
-  const updated = await c.env.DB.prepare('SELECT * FROM events WHERE id = ?').bind(id).first();
+  const updated = await getDatabase(c.env).prepare('SELECT * FROM events WHERE id = ?').bind(id).first();
   return c.json({ event: mapEventRow(updated as Record<string, unknown>) });
 });
 
@@ -695,7 +766,7 @@ app.delete('/api/admin/events/:id', async (c) => {
     return c.json({ error: 'COMMANDER clearance required to delete events' }, 403);
   }
   const id = c.req.param('id');
-  await c.env.DB.prepare('DELETE FROM events WHERE id = ?').bind(id).run();
+  await getDatabase(c.env).prepare('DELETE FROM events WHERE id = ?').bind(id).run();
   return c.json({ ok: true });
 });
 
@@ -714,7 +785,7 @@ app.post('/api/admin/broadcast', async (c) => {
     cta_href?: string;
   };
 
-  await c.env.DB.prepare('UPDATE broadcasts SET active = 0 WHERE active = 1').run();
+  await getDatabase(c.env).prepare('UPDATE broadcasts SET active = 0 WHERE active = 1').run();
 
   if (body.active === false) {
     const recipients = await pushBroadcastToDO(c.env, null);
@@ -733,7 +804,7 @@ app.post('/api/admin/broadcast', async (c) => {
     created_at: new Date().toISOString(),
   };
 
-  await c.env.DB.prepare(
+  await getDatabase(c.env).prepare(
     `INSERT INTO broadcasts (id, level, title, message, cta_label, cta_href, active, created_by, created_at)
      VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)`
   )
@@ -767,7 +838,7 @@ app.post('/api/admin/webhooks', async (c) => {
     return c.json({ error: 'Webhook name and URL required' }, 400);
   }
   const id = `wh-${crypto.randomUUID().slice(0, 8)}`;
-  await c.env.DB.prepare(
+  await getDatabase(c.env).prepare(
     `INSERT INTO webhooks (id, name, provider, url, enabled) VALUES (?, ?, ?, ?, 1)`
   )
     .bind(id, body.name.trim(), body.provider || 'discord', body.url.trim())
@@ -780,7 +851,7 @@ app.delete('/api/admin/webhooks/:id', async (c) => {
   if (!user || !isAllowedRole(user.role, ['COMMANDER', 'OPERATOR'])) {
     return c.json({ error: 'Insufficient role clearance' }, 403);
   }
-  await c.env.DB.prepare('DELETE FROM webhooks WHERE id = ?').bind(c.req.param('id')).run();
+  await getDatabase(c.env).prepare('DELETE FROM webhooks WHERE id = ?').bind(c.req.param('id')).run();
   return c.json({ ok: true });
 });
 
@@ -805,7 +876,7 @@ app.post('/api/admin/webhooks/test', async (c) => {
     status: body.status || 'LIVE',
     accent_hex: body.accent_hex || '#8B5CF6',
   });
-  const logsRes = await c.env.DB.prepare(
+  const logsRes = await getDatabase(c.env).prepare(
     'SELECT * FROM webhook_logs ORDER BY created_at DESC LIMIT 15'
   ).all();
   return c.json({

@@ -12,6 +12,7 @@ import type {
   WebhookConfig,
   WebhookLogEntry,
 } from '../../shared/types';
+import { FALLBACK_EVENTS, FALLBACK_HOF, FALLBACK_TEAM } from './fallbackData';
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
@@ -22,7 +23,11 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
     },
     ...init,
   });
-  const data = (await res.json().catch(() => ({}))) as T & { error?: string };
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    throw new Error(`Expected JSON response (${res.status})`);
+  }
+  const data = (await res.json()) as T & { error?: string };
   if (!res.ok) {
     throw new Error(data.error || `Request failed (${res.status})`);
   }
@@ -39,9 +44,23 @@ export const api = {
       hintRoute: string;
     }>('/api/telemetry/handshake'),
 
-  getEvents: () => requestJson<{ events: CodephoriaEvent[] }>('/api/events'),
+  getEvents: async () => {
+    try {
+      return await requestJson<{ events: CodephoriaEvent[] }>('/api/events');
+    } catch {
+      return { events: FALLBACK_EVENTS };
+    }
+  },
 
-  getEvent: (slug: string) => requestJson<{ event: CodephoriaEvent }>(`/api/events/${slug}`),
+  getEvent: async (slug: string) => {
+    try {
+      return await requestJson<{ event: CodephoriaEvent }>(`/api/events/${slug}`);
+    } catch {
+      const match = FALLBACK_EVENTS.find((e) => e.slug === slug);
+      if (!match) throw new Error('Event not found');
+      return { event: match };
+    }
+  },
 
   trackEventClick: (slug: string) =>
     requestJson<{ ok: boolean; click_count: number }>(`/api/events/${slug}/track`, {
@@ -68,9 +87,21 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
-  getTeam: () => requestJson<{ members: TeamMember[] }>('/api/team'),
+  getTeam: async () => {
+    try {
+      return await requestJson<{ members: TeamMember[] }>('/api/team');
+    } catch {
+      return { members: FALLBACK_TEAM };
+    }
+  },
 
-  getHallOfFame: () => requestJson<{ entries: HallOfFameEntry[] }>('/api/hall-of-fame'),
+  getHallOfFame: async () => {
+    try {
+      return await requestJson<{ entries: HallOfFameEntry[] }>('/api/hall-of-fame');
+    } catch {
+      return { entries: FALLBACK_HOF };
+    }
+  },
 
   verifyChallenge: (payload: { flag: string; handle?: string; tagline?: string }) =>
     requestJson<{
